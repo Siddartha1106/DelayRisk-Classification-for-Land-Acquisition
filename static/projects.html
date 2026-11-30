@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Projects Explorer | LandPredict AI</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+  <link rel="stylesheet" href="/static/theme.css" />
+</head>
+<body>
+  <aside class="sidebar" id="app-sidebar"></aside>
+
+  <main class="main-content">
+    <header class="top-header" id="app-header"></header>
+
+    <div class="page-body">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+        <div class="tab-bar">
+          <button class="tab-btn active" data-ds="mospi">MoSPI Projects (1,477)</button>
+          <button class="tab-btn" data-ds="scm">Smart Cities Mission (6,570)</button>
+          <button class="tab-btn" data-ds="pmgsy">PMGSY District Roads (2,272)</button>
+        </div>
+        <a href="/createProject.html" class="btn btn-primary btn-sm"><i class="fa-solid fa-plus"></i> Add New Project</a>
+      </div>
+
+      <section class="card">
+        <div class="filter-bar">
+          <div class="form-group">
+            <label>Search Name / Code / District</label>
+            <input type="text" id="searchInput" placeholder="Search projects..." />
+          </div>
+          <div class="form-group">
+            <label>State / UT</label>
+            <select id="stateFilter"><option value="All">All States</option></select>
+          </div>
+          <div class="form-group" id="sectorFilterWrap">
+            <label>Sector</label>
+            <select id="sectorFilter"><option value="All">All Sectors</option></select>
+          </div>
+          <div class="form-group" id="riskFilterWrap">
+            <label>Risk / Flag Filter</label>
+            <select id="riskFilter">
+              <option value="All">All Levels</option>
+              <option value="High">High Risk (&gt;24 mo)</option>
+              <option value="Medium">Medium Risk (1–24 mo)</option>
+              <option value="Low">Low Risk (On-Time)</option>
+            </select>
+          </div>
+          <button class="btn btn-primary" id="applyBtn" type="button"><i class="fa-solid fa-filter"></i> Apply</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-header">
+          <h3 id="tableHeading"><i class="fa-solid fa-table"></i> MoSPI Infrastructure Projects</h3>
+          <span class="tag-blue" id="totalCountLabel">Loading...</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead id="tableHead"></thead>
+            <tbody id="tableBody"></tbody>
+          </table>
+        </div>
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-top:16px;">
+          <span id="pageInfo" style="font-size:13px; color:#5c6c61;"></span>
+          <div style="display:flex; gap:8px;">
+            <button class="btn btn-secondary btn-sm" id="prevBtn" type="button">Previous</button>
+            <button class="btn btn-secondary btn-sm" id="nextBtn" type="button">Next</button>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script src="/static/shared.js"></script>
+  <script>
+    renderAppChrome({
+      pageTitle: "Projects & Multi-Dataset Explorer",
+      pageSubtitle: "Browse MoSPI corridors, Smart Cities Mission LA bottlenecks, and PMGSY district completion",
+      activeNav: "projects",
+    });
+
+    let currentDataset = "mospi";
+    let offset = 0;
+    const limit = 25;
+    let totalRows = 0;
+
+    async function initFilters() {
+      const res = await fetch("/api/dashboard");
+      const data = await res.json();
+      const sSel = document.getElementById("stateFilter");
+      (data.dropdowns?.states || []).forEach((s) => {
+        sSel.innerHTML += `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`;
+      });
+      const secSel = document.getElementById("sectorFilter");
+      (data.dropdowns?.sectors || []).forEach((sec) => {
+        secSel.innerHTML += `<option value="${escapeHtml(sec)}">${escapeHtml(sec)}</option>`;
+      });
+    }
+
+    function updateFilterUI() {
+      const riskSel = document.getElementById("riskFilter");
+      const sectorWrap = document.getElementById("sectorFilterWrap");
+      const riskWrap = document.getElementById("riskFilterWrap");
+      if (currentDataset === "mospi") {
+        sectorWrap.style.display = "flex";
+        riskWrap.style.display = "flex";
+        riskSel.innerHTML = `
+          <option value="All">All Levels</option>
+          <option value="High">High Risk (&gt;24 mo)</option>
+          <option value="Medium">Medium Risk (1–24 mo)</option>
+          <option value="Low">Low Risk (On-Time)</option>`;
+        document.getElementById("tableHeading").innerHTML = `<i class="fa-solid fa-table"></i> MoSPI Infrastructure Projects`;
+      } else if (currentDataset === "scm") {
+        sectorWrap.style.display = "none";
+        riskWrap.style.display = "flex";
+        riskSel.innerHTML = `
+          <option value="All">All Smart City Projects</option>
+          <option value="LA_Flagged">Land Acquisition Mentioned</option>
+          <option value="Clearance_Flagged">Clearance Mentioned</option>`;
+        document.getElementById("tableHeading").innerHTML = `<i class="fa-solid fa-city"></i> Smart Cities Mission Projects`;
+      } else {
+        sectorWrap.style.display = "none";
+        riskWrap.style.display = "none";
+        document.getElementById("tableHeading").innerHTML = `<i class="fa-solid fa-road"></i> PMGSY District Infrastructure Progress`;
+      }
+    }
+
+    async function loadProjects() {
+      const params = new URLSearchParams({
+        dataset: currentDataset,
+        state: document.getElementById("stateFilter").value,
+        sector: document.getElementById("sectorFilter").value,
+        risk: document.getElementById("riskFilter").value,
+        search: document.getElementById("searchInput").value.trim(),
+        limit: String(limit),
+        offset: String(offset),
+      });
+      const res = await fetch(`/api/projects?${params.toString()}`);
+      const data = await res.json();
+      totalRows = data.total;
+      document.getElementById("totalCountLabel").textContent = `${totalRows.toLocaleString()} records`;
+
+      const head = document.getElementById("tableHead");
+      const body = document.getElementById("tableBody");
+
+      if (currentDataset === "mospi") {
+        head.innerHTML = `<tr>
+          <th>Code</th><th>Project Name</th><th>State</th><th>Sector</th>
+          <th>Cost (₹ Cr)</th><th>Progress</th><th>Delay</th><th>Risk</th><th>Details</th>
+        </tr>`;
+        body.innerHTML = data.items.map((p) => `
+          <tr>
+            <td><strong>${escapeHtml(p.project_code)}</strong></td>
+            <td>${escapeHtml((p.project_name || "").slice(0, 44))}</td>
+            <td>${escapeHtml(p.state)}</td>
+            <td>${escapeHtml((p.sector || "").slice(0, 22))}</td>
+            <td>₹${Number(p.orig_cost_cr || 0).toFixed(1)}</td>
+            <td>${Number(p.physical_progress_pct || 0).toFixed(1)}%</td>
+            <td>${p.delay_months} mo</td>
+            <td>${riskPill(p.risk_level)}</td>
+            <td><a class="btn btn-secondary btn-sm" href="/details.html?code=${encodeURIComponent(p.project_code)}">View</a></td>
+          </tr>
+        `).join("") || `<tr><td colspan="9" style="text-align:center;">No matching projects found.</td></tr>`;
+      } else if (currentDataset === "scm") {
+        head.innerHTML = `<tr>
+          <th>ID</th><th>City / State</th><th>Project Name</th><th>Sector</th>
+          <th>Est. Cost (₹ Cr)</th><th>Milestone</th><th>Delay (Days)</th><th>LA / Clearance Flags</th>
+        </tr>`;
+        body.innerHTML = data.items.map((p) => `
+          <tr>
+            <td><strong>${escapeHtml(p.project_id)}</strong></td>
+            <td>${escapeHtml(p.city_name)}, ${escapeHtml(p.state_name)}</td>
+            <td>${escapeHtml((p.project_name || "").slice(0, 46))}</td>
+            <td>${escapeHtml((p.sector || "").slice(0, 22))}</td>
+            <td>₹${Number(p.estimated_cost_cr || 0).toFixed(1)}</td>
+            <td>${escapeHtml(p.milestone || "—")}</td>
+            <td>${p.delay_days ?? "—"}</td>
+            <td>
+              ${p.has_land_acquisition_mention ? '<span class="risk-pill risk-High">Land Acq</span> ' : ''}
+              ${p.has_clearance_mention ? '<span class="risk-pill risk-Medium">Clearance</span>' : ''}
+              ${!p.has_land_acquisition_mention && !p.has_clearance_mention ? '<span class="risk-pill risk-Low">Normal</span>' : ''}
+            </td>
+          </tr>
+        `).join("") || `<tr><td colspan="8" style="text-align:center;">No records found.</td></tr>`;
+      } else {
+        head.innerHTML = `<tr>
+          <th>State</th><th>District</th><th>Scheme</th><th>Roads Sanctioned</th>
+          <th>Completed</th><th>Balance</th><th>Sanctioned (km)</th><th>Completion %</th>
+        </tr>`;
+        body.innerHTML = data.items.map((p) => `
+          <tr>
+            <td>${escapeHtml(p.state_name)}</td>
+            <td><strong>${escapeHtml(p.district_name)}</strong></td>
+            <td><span class="tag-blue">${escapeHtml(p.pmgsy_scheme)}</span></td>
+            <td>${p.no_of_road_work_sanctioned}</td>
+            <td>${p.no_of_road_works_completed}</td>
+            <td>${p.no_of_road_works_balance}</td>
+            <td>${Number(p.length_road_sanctioned_km || 0).toFixed(1)} km</td>
+            <td><strong>${Number(p.work_completion_rate_pct || 0).toFixed(1)}%</strong></td>
+          </tr>
+        `).join("") || `<tr><td colspan="8" style="text-align:center;">No records found.</td></tr>`;
+      }
+
+      const start = totalRows === 0 ? 0 : offset + 1;
+      const end = Math.min(offset + limit, totalRows);
+      document.getElementById("pageInfo").textContent = `Showing ${start}–${end} of ${totalRows.toLocaleString()}`;
+      document.getElementById("prevBtn").disabled = offset === 0;
+      document.getElementById("nextBtn").disabled = offset + limit >= totalRows;
+    }
+
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        currentDataset = btn.dataset.ds;
+        offset = 0;
+        updateFilterUI();
+        loadProjects();
+      });
+    });
+
+    document.getElementById("applyBtn").addEventListener("click", () => { offset = 0; loadProjects(); });
+    document.getElementById("searchInput").addEventListener("keydown", (e) => { if (e.key === "Enter") { offset = 0; loadProjects(); } });
+    document.getElementById("prevBtn").addEventListener("click", () => { if (offset >= limit) { offset -= limit; loadProjects(); } });
+    document.getElementById("nextBtn").addEventListener("click", () => { if (offset + limit < totalRows) { offset += limit; loadProjects(); } });
+
+    initFilters().then(loadProjects);
+  </script>
+</body>
+</html>

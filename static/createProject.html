@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Create Project | LandPredict AI</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+  <link rel="stylesheet" href="/static/theme.css" />
+</head>
+<body>
+  <aside class="sidebar" id="app-sidebar"></aside>
+
+  <main class="main-content">
+    <header class="top-header" id="app-header"></header>
+
+    <div class="page-body">
+      <section class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <h3><i class="fa-solid fa-folder-plus"></i> Register Infrastructure Project</h3>
+          </div>
+          <form id="createForm" class="form-grid">
+            <div class="form-group">
+              <label>Project Code (Unique ID)</label>
+              <input type="text" id="project_code" value="N99000101" required />
+            </div>
+            <div class="form-group">
+              <label>State / UT</label>
+              <select id="state" required></select>
+            </div>
+            <div class="form-group full">
+              <label>Project Name</label>
+              <input type="text" id="project_name" placeholder="e.g., 4-Laning of NH Corridor Bypass" required />
+            </div>
+            <div class="form-group">
+              <label>Sector</label>
+              <select id="sector" required></select>
+            </div>
+            <div class="form-group">
+              <label>Implementing Agency</label>
+              <select id="agency" required></select>
+            </div>
+            <div class="form-group">
+              <label>Approval Date</label>
+              <input type="date" id="approval_date" value="2022-04-01" required />
+            </div>
+            <div class="form-group">
+              <label>Original Commissioning Date</label>
+              <input type="date" id="orig_commissioning_date" value="2025-06-01" required />
+            </div>
+            <div class="form-group">
+              <label>Original Cost (₹ Cr)</label>
+              <input type="number" id="orig_cost_cr" value="950" min="1" step="0.1" required />
+            </div>
+            <div class="form-group">
+              <label>Cumulative Expenditure (₹ Cr)</label>
+              <input type="number" id="cumulative_exp_cr" value="320" min="0" step="0.1" required />
+            </div>
+            <div class="form-group">
+              <label>Physical Progress (%)</label>
+              <input type="number" id="physical_progress_pct" value="38" min="0" max="100" step="0.1" required />
+            </div>
+            <div class="form-group">
+              <label>Cost Overrun (%)</label>
+              <input type="number" id="cost_overrun_pct" value="18.5" step="0.1" required />
+            </div>
+            <div class="form-group full">
+              <button type="submit" class="btn btn-primary">
+                <i class="fa-solid fa-floppy-disk"></i> Save to SQLite & Run AI Assessment
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h3><i class="fa-solid fa-wand-magic-sparkles"></i> Registration & AI Output</h3>
+          </div>
+          <div id="createResult" style="color:#5c6c61; font-size:13.5px; line-height:1.6;">
+            Submit the project form to persist the corridor in <code>data/land_delays.db</code>,
+            evaluate its early-warning delay risk via XGBoost, and log the event in <code>audit_logs</code>.
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script src="/static/shared.js"></script>
+  <script>
+    renderAppChrome({
+      pageTitle: "Create Project",
+      pageSubtitle: "Add a new project to SQLite and immediately run early delay detection",
+      activeNav: "create",
+    });
+
+    const user = getCurrentUser();
+
+    async function loadDropdowns() {
+      const res = await fetch("/api/dashboard");
+      const data = await res.json();
+      const fill = (id, arr) => {
+        document.getElementById(id).innerHTML = (arr || []).map((v) => `<option value="${escapeHtml(v)}">${escapeHtml(v)}</option>`).join("");
+      };
+      fill("state", data.dropdowns.states);
+      fill("sector", data.dropdowns.sectors);
+      fill("agency", data.dropdowns.agencies);
+    }
+
+    document.getElementById("createForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const payload = {
+        project_code: document.getElementById("project_code").value.trim(),
+        project_name: document.getElementById("project_name").value.trim(),
+        state: document.getElementById("state").value,
+        sector: document.getElementById("sector").value,
+        agency: document.getElementById("agency").value,
+        approval_date: document.getElementById("approval_date").value,
+        orig_commissioning_date: document.getElementById("orig_commissioning_date").value,
+        orig_cost_cr: parseFloat(document.getElementById("orig_cost_cr").value),
+        cumulative_exp_cr: parseFloat(document.getElementById("cumulative_exp_cr").value),
+        physical_progress_pct: parseFloat(document.getElementById("physical_progress_pct").value),
+        cost_overrun_pct: parseFloat(document.getElementById("cost_overrun_pct").value),
+        username: user.email || "admin",
+        role: user.role || "Administrator",
+      };
+
+      const res = await fetch("/api/projects", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        showToast(data.detail || "Could not create project");
+        return;
+      }
+
+      const ai = data.ai_assessment;
+      showToast(`Project ${data.project_code} registered in SQLite.`);
+      document.getElementById("createResult").innerHTML = `
+        <div style="margin-bottom:14px;">
+          <span class="tag-blue">Saved: ${escapeHtml(data.project_code)}</span>
+          <div style="margin-top:10px; display:flex; justify-content:space-between; align-items:center;">
+            <div>Predicted Risk: ${riskPill(ai.predicted_risk)}</div>
+            <strong>Tier: ${escapeHtml(ai.risk_tier_window || ai.predicted_risk)} (${ai.confidence_level}% conf.)</strong>
+          </div>
+        </div>
+        <h4 style="font-size:13px; margin:12px 0 8px;">Detected Bottlenecks</h4>
+        <ul class="driver-list warn">${ai.bottlenecks.map((b) => `<li>${escapeHtml(b)}</li>`).join("")}</ul>
+        <div style="margin-top:16px;">
+          <a href="/details.html?code=${encodeURIComponent(data.project_code)}" class="btn btn-primary btn-sm">Open Project Details &rarr;</a>
+        </div>
+      `;
+    });
+
+    loadDropdowns();
+  </script>
+</body>
+</html>

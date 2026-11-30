@@ -1,0 +1,479 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Prediction | LandPredict AI</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+  <link rel="stylesheet" href="/static/theme.css" />
+  <link rel="stylesheet" href="/static/aiPrediction.css" />
+</head>
+<body>
+  <aside class="sidebar" id="app-sidebar"></aside>
+
+  <main class="main-content">
+    <header class="top-header" id="app-header"></header>
+
+    <section class="ai-prediction-page">
+      <!-- HERO SECTION -->
+      <div class="ai-welcome-card">
+        <div class="ai-welcome-content">
+          <div class="ai-icon-large">
+            <i class="fa-solid fa-brain"></i>
+          </div>
+          <div>
+            <h2>Land Acquisition Delay Prediction</h2>
+            <p>
+              Enter project information and let the AI-powered prediction system analyze the risk
+              of potential delays.
+            </p>
+          </div>
+        </div>
+        <div class="ai-status">
+          <span class="ai-pulse"></span>
+          AI Model Active
+        </div>
+      </div>
+
+      <!-- PREDICTION FORM + ENGINE CARD -->
+      <div class="prediction-layout">
+        <div class="prediction-card">
+          <div class="section-heading">
+            <div>
+              <h3><i class="fa-solid fa-sliders"></i>Project Information</h3>
+              <p>Provide project details for AI analysis.</p>
+            </div>
+          </div>
+
+          <form id="predictionForm">
+            <div class="form-grid">
+              <!-- Project ID -->
+              <div class="form-group">
+                <label for="projectId">Project ID</label>
+                <input type="text" id="projectId" list="projectIdList" placeholder="Example: LP-009" required />
+                <datalist id="projectIdList"></datalist>
+              </div>
+
+              <!-- State -->
+              <div class="form-group">
+                <label for="projectState">State</label>
+                <select id="projectState" required>
+                  <option value="">Select State</option>
+                </select>
+              </div>
+
+              <!-- Project Type -->
+              <div class="form-group">
+                <label for="projectType">Project Type</label>
+                <select id="projectType" required>
+                  <option value="">Select Type</option>
+                  <option value="Highway">Highway</option>
+                  <option value="Railway">Railway</option>
+                  <option value="Metro / Urban">Metro / Urban</option>
+                  <option value="Power / Solar">Power / Solar</option>
+                  <option value="Water Resources">Water Resources</option>
+                  <option value="Civil Aviation">Civil Aviation</option>
+                  <option value="Coal / Mining">Coal / Mining</option>
+                  <option value="Petroleum">Petroleum</option>
+                  <option value="Steel">Steel</option>
+                  <option value="Shipping & Ports">Shipping &amp; Ports</option>
+                </select>
+              </div>
+
+              <!-- Land Area -->
+              <div class="form-group">
+                <label for="landArea">Land Area (Acres)</label>
+                <input type="number" id="landArea" placeholder="Example: 1200" min="0" required />
+              </div>
+
+              <!-- Affected Families -->
+              <div class="form-group">
+                <label for="families">Affected Families</label>
+                <input type="number" id="families" placeholder="Example: 300" min="0" required />
+              </div>
+
+              <!-- Compensation Status -->
+              <div class="form-group">
+                <label for="compensation">Compensation Status</label>
+                <select id="compensation" required>
+                  <option value="">Select Status</option>
+                  <option value="Completed">Completed</option>
+                  <option value="In Progress">In Progress</option>
+                  <option value="Pending">Pending</option>
+                </select>
+              </div>
+
+              <!-- Legal Disputes -->
+              <div class="form-group">
+                <label for="legalDisputes">Legal Disputes</label>
+                <input type="number" id="legalDisputes" value="0" min="0" required />
+              </div>
+
+              <!-- Pending Approvals -->
+              <div class="form-group">
+                <label for="pendingApprovals">Pending Approvals</label>
+                <input type="number" id="pendingApprovals" value="0" min="0" required />
+              </div>
+
+              <!-- Public Objections -->
+              <div class="form-group">
+                <label for="publicObjections">Public Objections</label>
+                <input type="number" id="publicObjections" value="0" min="0" required />
+              </div>
+
+              <!-- Pending Court Cases -->
+              <div class="form-group">
+                <label for="courtCases">Pending Court Cases</label>
+                <input type="number" id="courtCases" value="0" min="0" required />
+              </div>
+            </div>
+
+            <!-- BUTTONS -->
+            <div class="prediction-actions">
+              <button type="reset" class="reset-prediction-btn" id="resetPredictionBtn">
+                <i class="fa-solid fa-rotate-left"></i> Reset
+              </button>
+              <button type="submit" class="predict-btn" id="predictSubmitBtn">
+                <i class="fa-solid fa-brain"></i> Predict Delay Risk
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <!-- AI MODEL INFORMATION -->
+        <div class="model-info-card">
+          <div>
+            <div class="model-icon">
+              <i class="fa-solid fa-microchip"></i>
+            </div>
+            <h3>AI Prediction Engine</h3>
+            <p>
+              The system analyzes multiple project factors to estimate the probability of
+              acquisition delays.
+            </p>
+
+            <div class="model-features">
+              <div class="model-feature">
+                <i class="fa-solid fa-scale-balanced"></i>
+                <span>Legal Risk Analysis</span>
+              </div>
+              <div class="model-feature">
+                <i class="fa-solid fa-file-circle-check"></i>
+                <span>Approval Analysis</span>
+              </div>
+              <div class="model-feature">
+                <i class="fa-solid fa-money-bill-transfer"></i>
+                <span>Compensation Status</span>
+              </div>
+              <div class="model-feature">
+                <i class="fa-solid fa-users"></i>
+                <span>Public Objections</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="model-status-box">
+            <span class="status-dot"></span>
+            <div>
+              <strong>Model Status</strong>
+              <p>Ready for prediction</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- PREDICTION RESULT -->
+      <div class="prediction-result-card" id="predictionResult">
+        <div class="result-header">
+          <div>
+            <h3><i class="fa-solid fa-chart-line"></i>AI Prediction Result</h3>
+            <p>AI analysis based on provided project information.</p>
+          </div>
+          <span id="predictionStatus" class="prediction-status">Waiting for Analysis</span>
+        </div>
+
+        <div class="result-content">
+          <div class="risk-score-container">
+            <div class="risk-circle" id="riskCircle">
+              <span id="riskScore">0</span>
+              <small>Risk Score</small>
+            </div>
+            <div class="risk-score-info">
+              <h2 id="riskLevel">No Prediction Yet</h2>
+              <p id="riskDescription">Enter project information and run the AI prediction model.</p>
+            </div>
+          </div>
+
+          <div class="prediction-stats">
+            <div class="prediction-stat">
+              <i class="fa-solid fa-triangle-exclamation"></i>
+              <div>
+                <span>Delay Probability</span>
+                <strong id="delayProbability">0%</strong>
+              </div>
+            </div>
+            <div class="prediction-stat">
+              <i class="fa-solid fa-calendar-days"></i>
+              <div>
+                <span>Predicted Risk Tier</span>
+                <strong id="estimatedDelay">—</strong>
+              </div>
+            </div>
+            <div class="prediction-stat">
+              <i class="fa-solid fa-chart-simple"></i>
+              <div>
+                <span>Confidence Level</span>
+                <strong id="confidenceLevel">0%</strong>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="result-factors">
+          <h3>Major Risk Factors</h3>
+          <div class="risk-factor-list" id="riskFactorList">
+            <div class="empty-risk">
+              <i class="fa-solid fa-circle-info"></i>
+              <p>AI risk factors will appear here after prediction.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- AI RECOMMENDATIONS -->
+      <div class="ai-recommendation-card">
+        <div class="section-heading">
+          <div>
+            <h3><i class="fa-solid fa-lightbulb"></i>AI Recommendations</h3>
+            <p>Suggested actions to reduce the possibility of project delays.</p>
+          </div>
+          <i class="fa-solid fa-wand-magic-sparkles recommendation-main-icon"></i>
+        </div>
+
+        <div class="ai-recommendations-list" id="aiRecommendations">
+          <div class="recommendation-placeholder">
+            <i class="fa-solid fa-robot"></i>
+            <p>Run the AI prediction to receive personalized recommendations.</p>
+          </div>
+        </div>
+      </div>
+
+      <footer style="text-align:center; color:#7b8a80; font-size:12.5px; padding-top:6px;">
+        © 2026 PRISM | Predictive Risk Intelligence for Site &amp; Land Management.
+      </footer>
+    </section>
+  </main>
+
+  <!-- MINI AI CHATBOT -->
+  <div class="mini-chatbot">
+    <div class="chat-window" id="chatWindow">
+      <div class="chat-header">
+        <div class="chat-title">
+          <div class="chat-ai-icon"><i class="fa-solid fa-robot"></i></div>
+          <div>
+            <h3>PRISM AI</h3>
+            <span>AI Assistant</span>
+          </div>
+        </div>
+        <button id="closeChatBtn" type="button"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="chat-messages" id="chatMessages">
+        <div class="chat-message ai-message">
+          Hello! 👋<br />
+          I can help you understand project delay risks and AI predictions.
+        </div>
+      </div>
+      <div class="chat-input-area">
+        <input type="text" id="chatInput" placeholder="Ask about project risk..." />
+        <button id="sendChatBtn" type="button"><i class="fa-solid fa-paper-plane"></i></button>
+      </div>
+    </div>
+    <button class="chat-toggle-btn" id="chatToggleBtn" type="button">
+      <i class="fa-solid fa-robot"></i>
+    </button>
+  </div>
+
+  <script src="/static/shared.js"></script>
+  <script>
+    renderAppChrome({
+      pageTitle: "AI Prediction",
+      pageSubtitle: "AI-powered prediction system for early detection of land acquisition project delays.",
+      activeNav: "predict",
+    });
+
+    function toTitleCase(str) {
+      return String(str || "").toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase());
+    }
+
+    async function initStates() {
+      try {
+        const res = await fetch("/api/dashboard");
+        const data = await res.json();
+        const sel = document.getElementById("projectState");
+        (data.dropdowns?.states || []).forEach((st) => {
+          const opt = document.createElement("option");
+          opt.value = st;
+          opt.textContent = toTitleCase(st);
+          sel.appendChild(opt);
+        });
+
+        const listEl = document.getElementById("projectIdList");
+        const seen = new Set();
+        [...(data.watchlist || []), ...(data.sample_cases || [])].forEach((c) => {
+          if (c.project_code && !seen.has(c.project_code)) {
+            seen.add(c.project_code);
+            const o = document.createElement("option");
+            o.value = c.project_code;
+            o.label = `${c.project_code} — ${(c.project_name || "").slice(0, 40)}`;
+            listEl.appendChild(o);
+          }
+        });
+      } catch (_) {}
+    }
+
+    document.getElementById("predictionForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById("predictSubmitBtn");
+      const origHtml = btn.innerHTML;
+      btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Analyzing Factors...`;
+      btn.disabled = true;
+
+      try {
+        const payload = {
+          project_id: document.getElementById("projectId").value.trim() || "LP-009",
+          state: document.getElementById("projectState").value,
+          project_type: document.getElementById("projectType").value,
+          land_area_acres: parseFloat(document.getElementById("landArea").value) || 0,
+          affected_families: parseInt(document.getElementById("families").value, 10) || 0,
+          compensation_status: document.getElementById("compensation").value,
+          legal_disputes: parseInt(document.getElementById("legalDisputes").value, 10) || 0,
+          pending_approvals: parseInt(document.getElementById("pendingApprovals").value, 10) || 0,
+          public_objections: parseInt(document.getElementById("publicObjections").value, 10) || 0,
+          pending_court_cases: parseInt(document.getElementById("courtCases").value, 10) || 0,
+        };
+
+        const res = await fetch("/api/predict-form", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const out = await res.json();
+        if (!res.ok) throw new Error(out.detail || "Prediction failed");
+        displayResult(out, payload.state);
+      } catch (err) {
+        showToast(err.message);
+      } finally {
+        btn.innerHTML = origHtml;
+        btn.disabled = false;
+      }
+    });
+
+    function displayResult(out, stateVal) {
+      document.getElementById("predictionResult").scrollIntoView({ behavior: "smooth", block: "nearest" });
+
+      const badge = document.getElementById("predictionStatus");
+      badge.textContent = "AI Analysis Complete";
+      badge.style.background = out.risk_color;
+      badge.style.color = "#ffffff";
+
+      const riskScoreEl = document.getElementById("riskScore");
+      const riskCircle = document.getElementById("riskCircle");
+      riskScoreEl.textContent = out.risk_score;
+      riskScoreEl.style.color = out.risk_color;
+      riskCircle.style.borderColor = out.risk_color;
+
+      const riskLevelEl = document.getElementById("riskLevel");
+      riskLevelEl.textContent = `${out.predicted_risk} Risk`;
+      riskLevelEl.style.color = out.risk_color;
+
+      const j = out.judicial_context || {};
+      document.getElementById("riskDescription").textContent =
+        `${toTitleCase(stateVal)} HC clearance rate is ${Number(j.hc_clearance_rate ?? 95).toFixed(0)}% ` +
+        `with ${Number(j.courthall_shortfall_pct ?? 14.7).toFixed(1)}% courthall shortfall. ` +
+        `Model predicts ${out.predicted_risk} Risk (${out.confidence_level}% confidence).`;
+
+      const delayProb = Math.round((out.probabilities?.High || 0) + (out.probabilities?.Medium || 0) * 0.5);
+      document.getElementById("delayProbability").textContent = `${Math.min(99, delayProb)}%`;
+      document.getElementById("estimatedDelay").textContent = out.risk_tier_window || out.predicted_risk;
+      document.getElementById("confidenceLevel").textContent = `${out.confidence_level}%`;
+
+      document.getElementById("riskFactorList").innerHTML = (out.structured_factors || []).map((f) => `
+        <div class="risk-factor-item impact-${escapeHtml(f.impact)}">
+          <h4>${escapeHtml(f.title)}</h4>
+          <p>${escapeHtml(f.description)}</p>
+        </div>
+      `).join("");
+
+      document.getElementById("aiRecommendations").innerHTML = (out.structured_recommendations || []).map((r, i) => `
+        <div class="ai-recommendation-item">
+          <div class="recommendation-number">${i + 1}</div>
+          <div>
+            <h4>${escapeHtml(r.title)}</h4>
+            <p>${escapeHtml(r.description)}</p>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    document.getElementById("resetPredictionBtn").addEventListener("click", () => {
+      const badge = document.getElementById("predictionStatus");
+      badge.textContent = "Waiting for Analysis";
+      badge.style.background = "";
+      badge.style.color = "";
+      document.getElementById("riskScore").textContent = "0";
+      document.getElementById("riskScore").style.color = "";
+      document.getElementById("riskCircle").style.borderColor = "";
+      document.getElementById("riskLevel").textContent = "No Prediction Yet";
+      document.getElementById("riskLevel").style.color = "";
+      document.getElementById("riskDescription").textContent = "Enter project information and run the AI prediction model.";
+      document.getElementById("delayProbability").textContent = "0%";
+      document.getElementById("estimatedDelay").textContent = "—";
+      document.getElementById("confidenceLevel").textContent = "0%";
+      document.getElementById("riskFactorList").innerHTML = `
+        <div class="empty-risk">
+          <i class="fa-solid fa-circle-info"></i>
+          <p>AI risk factors will appear here after prediction.</p>
+        </div>`;
+      document.getElementById("aiRecommendations").innerHTML = `
+        <div class="recommendation-placeholder">
+          <i class="fa-solid fa-robot"></i>
+          <p>Run the AI prediction to receive personalized recommendations.</p>
+        </div>`;
+    });
+
+    // Mini Chatbot
+    const chatWin = document.getElementById("chatWindow");
+    const chatMsgs = document.getElementById("chatMessages");
+    const chatInput = document.getElementById("chatInput");
+    document.getElementById("chatToggleBtn").addEventListener("click", () => {
+      chatWin.style.display = chatWin.style.display === "flex" ? "none" : "flex";
+    });
+    document.getElementById("closeChatBtn").addEventListener("click", () => {
+      chatWin.style.display = "none";
+    });
+    function sendChat() {
+      const txt = chatInput.value.trim();
+      if (!txt) return;
+      chatMsgs.innerHTML += `<div class="chat-message user-message">${escapeHtml(txt)}</div>`;
+      chatInput.value = "";
+      const q = txt.toLowerCase();
+      let reply = "I can analyze delay risks, legal disputes, pending approvals, compensation status, and public objections using your local MoSPI & judicial datasets.";
+      if (q.includes("court") || q.includes("legal") || q.includes("dispute")) {
+        reply = "⚠️ Legal disputes and pending court cases significantly increase delay risk. Convene special Lok Adalats / Section 3G arbitration benches for fast settlement.";
+      } else if (q.includes("compensation") || q.includes("money")) {
+        reply = "💰 Incomplete compensation triggers public resistance. Direct PFMS transfers into Aadhaar-linked accounts help unlock possession.";
+      } else if (q.includes("approval")) {
+        reply = "📋 Pending inter-departmental approvals can be escalated via PM Gati Shakti single-window clearance.";
+      }
+      setTimeout(() => {
+        chatMsgs.innerHTML += `<div class="chat-message ai-message">${reply}</div>`;
+        chatMsgs.scrollTop = chatMsgs.scrollHeight;
+      }, 350);
+    }
+    document.getElementById("sendChatBtn").addEventListener("click", sendChat);
+    chatInput.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); sendChat(); } });
+
+    initStates();
+  </script>
+</body>
+</html>

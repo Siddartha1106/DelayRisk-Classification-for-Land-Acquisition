@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Settings & Audit Logs | LandPredict AI</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+  <link rel="stylesheet" href="/static/theme.css" />
+</head>
+<body>
+  <aside class="sidebar" id="app-sidebar"></aside>
+
+  <main class="main-content">
+    <header class="top-header" id="app-header"></header>
+
+    <div class="page-body">
+      <section class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <h3><i class="fa-solid fa-user-gear"></i> Profile & Role Preferences</h3>
+          </div>
+          <form id="profileForm" class="form-grid">
+            <div class="form-group"><label>First Name</label><input type="text" id="first_name" required /></div>
+            <div class="form-group"><label>Last Name</label><input type="text" id="last_name" required /></div>
+            <div class="form-group full"><label>Email</label><input type="email" id="email" readonly /></div>
+            <div class="form-group full"><label>Organization</label><input type="text" id="organization" required /></div>
+            <div class="form-group">
+              <label>Role</label>
+              <select id="role">
+                <option value="Administrator">Administrator</option>
+                <option value="CALA Project Director">CALA Project Director</option>
+                <option value="Revenue Inspector">Revenue Inspector</option>
+                <option value="Data Analyst">Data Analyst</option>
+                <option value="Public Auditor">Public Auditor</option>
+              </select>
+            </div>
+            <div class="form-group"><label>New Password (Optional)</label><input type="password" id="new_password" placeholder="Leave blank to keep current" /></div>
+            <div class="form-group full"><button type="submit" class="btn btn-primary">Save Profile Changes</button></div>
+          </form>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h3><i class="fa-solid fa-shield-halved"></i> RBAC Permissions & System Health</h3>
+          </div>
+          <div id="healthBox" style="margin-bottom:14px;"></div>
+          <div id="rbacList" style="display:flex; flex-direction:column; gap:8px;"></div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-header">
+          <h3><i class="fa-solid fa-clipboard-list"></i> System Audit Logs (SQLite <code>audit_logs</code>)</h3>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>ID</th><th>Timestamp</th><th>User</th><th>Role</th><th>Action</th><th>Project</th><th>Details</th></tr>
+            </thead>
+            <tbody id="auditBody"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script src="/static/shared.js"></script>
+  <script>
+    renderAppChrome({
+      pageTitle: "Settings & Audit Logs",
+      pageSubtitle: "Manage RBAC profile, verify SQLite/ML health, and inspect audit trails",
+      activeNav: "settings",
+    });
+
+    const user = getCurrentUser();
+    document.getElementById("first_name").value = user.first_name || "";
+    document.getElementById("last_name").value = user.last_name || "";
+    document.getElementById("email").value = user.email || "";
+    document.getElementById("organization").value = user.organization || "";
+    document.getElementById("role").value = user.role || "Administrator";
+
+    async function loadSettingsData() {
+      const [hRes, dRes, aRes] = await Promise.all([
+        fetch("/api/health"),
+        fetch("/api/dashboard"),
+        fetch("/api/audit-logs?limit=50"),
+      ]);
+      const h = await hRes.json();
+      const d = await dRes.json();
+      const a = await aRes.json();
+
+      document.getElementById("healthBox").innerHTML = `
+        <div style="background:#ecfdf5; border:1px solid #bbf7d0; padding:12px 14px; border-radius:10px; font-size:13px;">
+          <strong>Status:</strong> ${escapeHtml(h.status)} •
+          <strong>ML Classifier Loaded:</strong> ${h.models_loaded ? "Yes (Multiclass XGBoost)" : "No"} •
+          <strong>Projects in SQLite:</strong> ${h.database_projects}
+        </div>
+      `;
+
+      const roles = d.role_permissions || {};
+      document.getElementById("rbacList").innerHTML = Object.entries(roles).map(([rName, perms]) => `
+        <div style="padding:10px 12px; background:#f8fcf9; border:1px solid #dfeae2; border-radius:8px; font-size:12.5px;">
+          <strong>${escapeHtml(rName)}</strong>
+          <div style="color:#5c6c61; margin-top:2px;">${escapeHtml(perms.description)}</div>
+        </div>
+      `).join("");
+
+      document.getElementById("auditBody").innerHTML = (a.logs || []).map((l) => `
+        <tr>
+          <td>${l.id}</td>
+          <td>${escapeHtml((l.timestamp || "").slice(0, 19))}</td>
+          <td>${escapeHtml(l.username)}</td>
+          <td><span class="tag-blue">${escapeHtml(l.role)}</span></td>
+          <td><strong>${escapeHtml(l.action)}</strong></td>
+          <td>${escapeHtml(l.project_code || "—")}</td>
+          <td>${escapeHtml(l.details)}</td>
+        </tr>
+      `).join("");
+    }
+
+    document.getElementById("profileForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const res = await fetch("/api/auth/profile", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email: document.getElementById("email").value,
+          first_name: document.getElementById("first_name").value,
+          last_name: document.getElementById("last_name").value,
+          organization: document.getElementById("organization").value,
+          role: document.getElementById("role").value,
+          new_password: document.getElementById("new_password").value || null,
+        }),
+      });
+      const data = await res.json();
+      if (res.ok) {
+        setCurrentUser(data.user);
+        showToast("Profile updated successfully.");
+        setTimeout(() => window.location.reload(), 600);
+      } else {
+        showToast(data.detail || "Profile update failed");
+      }
+    });
+
+    loadSettingsData();
+  </script>
+</body>
+</html>

@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Analytics | LandPredict AI</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+  <link rel="stylesheet" href="/static/theme.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+  <aside class="sidebar" id="app-sidebar"></aside>
+
+  <main class="main-content">
+    <header class="top-header" id="app-header"></header>
+
+    <div class="page-body">
+      <section class="kpi-grid">
+        <div class="kpi-card"><div class="kpi-meta"><span>MoSPI Cost Monitored</span><h2 id="an-cost">--</h2><small>Original sanctioned cost (Cr)</small></div><div class="kpi-icon green"><i class="fa-solid fa-indian-rupee-sign"></i></div></div>
+        <div class="kpi-card"><div class="kpi-meta"><span>Smart Cities LA Flags</span><h2 id="an-la" style="color:#dc2626;">--</h2><small>Explicit Land Acquisition mentions</small></div><div class="kpi-icon red"><i class="fa-solid fa-landmark"></i></div></div>
+        <div class="kpi-card"><div class="kpi-meta"><span>SCM Clearance Flags</span><h2 id="an-clr" style="color:#d97706;">--</h2><small>Environmental / statutory clearances</small></div><div class="kpi-icon amber"><i class="fa-solid fa-file-shield"></i></div></div>
+        <div class="kpi-card"><div class="kpi-meta"><span>Best Classifier (Macro F1)</span><h2 id="an-f1">--</h2><small id="an-model">Multiclass Low / Medium / High</small></div><div class="kpi-icon blue"><i class="fa-solid fa-robot"></i></div></div>
+      </section>
+
+      <section class="grid-2">
+        <div class="card">
+          <div class="card-header"><h3><i class="fa-solid fa-map"></i> Top States by Average Delay (Months)</h3></div>
+          <div style="height:310px;"><canvas id="stateDelayChart"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="card-header"><h3><i class="fa-solid fa-scale-balanced"></i> Judicial Clearance vs Courthall Shortfall</h3></div>
+          <div style="height:310px;"><canvas id="judicialChart"></canvas></div>
+        </div>
+      </section>
+
+      <section class="grid-2">
+        <div class="card">
+          <div class="card-header"><h3><i class="fa-solid fa-ranking-star"></i> Top ML Feature Importances</h3></div>
+          <div style="height:310px;"><canvas id="featureChart"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="card-header"><h3><i class="fa-solid fa-road"></i> PMGSY Lowest Completion States</h3></div>
+          <div style="height:310px;"><canvas id="pmgsyChart"></canvas></div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-header"><h3><i class="fa-solid fa-robot"></i> Multiclass Classifier Evaluation (Low / Medium / High Risk)</h3></div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Model</th><th>Accuracy</th><th>Macro F1</th><th>Low F1</th><th>Medium F1</th><th>High F1</th></tr>
+            </thead>
+            <tbody id="modelTableBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-header">
+          <h3><i class="fa-solid fa-clipboard-check"></i> Prediction Report for Sample Test Cases</h3>
+          <select id="sampleRiskFilter" style="width:auto; min-width:160px;">
+            <option value="All">All Predicted Risks</option>
+            <option value="High">High Risk</option>
+            <option value="Medium">Medium Risk</option>
+            <option value="Low">Low Risk</option>
+          </select>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Code</th><th>Project</th><th>State</th><th>Sector</th><th>Actual Risk</th><th>Predicted Risk</th><th>Low / Med / High Prob</th></tr>
+            </thead>
+            <tbody id="sampleCasesBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-header"><h3><i class="fa-solid fa-building-columns"></i> Top Implementing Agencies Delay Breakdown</h3></div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Agency</th><th>Projects</th><th>High Risk</th><th>Avg Delay (mo)</th><th>Avg Overrun %</th></tr>
+            </thead>
+            <tbody id="agencyTableBody"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script src="/static/shared.js"></script>
+  <script>
+    renderAppChrome({
+      pageTitle: "Cross-Dataset Analytics",
+      pageSubtitle: "Correlating MoSPI infrastructure delays, Indian judicial capacity, PMGSY, and Smart Cities data",
+      activeNav: "analytics",
+    });
+
+    async function loadAnalytics() {
+      const res = await fetch("/api/analytics");
+      const data = await res.json();
+
+      document.getElementById("an-cost").textContent = `₹${Math.round(data.kpis.total_orig_cost_cr / 1000).toLocaleString()}k Cr`;
+      document.getElementById("an-la").textContent = data.kpis.scm_la_flagged;
+      document.getElementById("an-clr").textContent = data.kpis.scm_clearance_flagged;
+      document.getElementById("an-f1").textContent = `${data.best_macro_f1 ?? "--"}`;
+      document.getElementById("an-model").textContent = `${data.best_model || "XGBoost"} (Low / Medium / High)`;
+
+      const renderSampleCases = (filterVal) => {
+        const rows = (data.sample_cases || []).filter((c) => filterVal === "All" || c.predicted_risk === filterVal);
+        document.getElementById("sampleCasesBody").innerHTML = rows.map((c) => `
+          <tr>
+            <td><strong>${escapeHtml(c.project_code)}</strong></td>
+            <td>${escapeHtml((c.project_name || "").slice(0, 36))}</td>
+            <td>${escapeHtml(c.state)}</td>
+            <td>${escapeHtml((c.sector || "").slice(0, 20))}</td>
+            <td>${riskPill(c.actual_risk)}</td>
+            <td>${riskPill(c.predicted_risk)}</td>
+            <td class="mono">${c.prob_low}% / ${c.prob_medium}% / ${c.prob_high}%</td>
+          </tr>
+        `).join("");
+      };
+      renderSampleCases("All");
+      document.getElementById("sampleRiskFilter").addEventListener("change", (e) => renderSampleCases(e.target.value));
+
+      const topStates = [...(data.state_summary || [])].sort((a, b) => b.avg_delay_months - a.avg_delay_months).slice(0, 10);
+      new Chart(document.getElementById("stateDelayChart"), {
+        type: "bar",
+        data: {
+          labels: topStates.map((s) => s.state),
+          datasets: [{ label: "Avg Delay (Months)", data: topStates.map((s) => s.avg_delay_months), backgroundColor: "#e11d48" }],
+        },
+        options: { indexAxis: "y", responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } },
+      });
+
+      const judStates = [...(data.state_summary || [])].filter((s) => s.state_norm !== "MULTI STATE").slice(0, 10);
+      new Chart(document.getElementById("judicialChart"), {
+        type: "bar",
+        data: {
+          labels: judStates.map((s) => s.state.slice(0, 12)),
+          datasets: [
+            { label: "HC Clearance %", data: judStates.map((s) => s.hc_clearance_rate), backgroundColor: "#4f46e5" },
+            { label: "Courthall Shortfall %", data: judStates.map((s) => s.courthall_shortfall_pct), backgroundColor: "#0ea5e9" },
+          ],
+        },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: "bottom" } } },
+      });
+
+      const feats = (data.feature_importance || []).slice(0, 10);
+      new Chart(document.getElementById("featureChart"), {
+        type: "bar",
+        data: {
+          labels: feats.map((f) => f.feature),
+          datasets: [{ label: "Importance", data: feats.map((f) => f.importance), backgroundColor: "#0ea5e9" }],
+        },
+        options: { indexAxis: "y", responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } },
+      });
+
+      const pm = data.pmgsy_bottom_states || [];
+      new Chart(document.getElementById("pmgsyChart"), {
+        type: "bar",
+        data: {
+          labels: pm.map((p) => p.state_name.slice(0, 14)),
+          datasets: [{ label: "Work Completion %", data: pm.map((p) => p.avg_completion_pct), backgroundColor: "#0d9488" }],
+        },
+        options: { indexAxis: "y", responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } },
+      });
+
+      document.getElementById("modelTableBody").innerHTML = (data.model_comparison || []).map((m) => `
+        <tr>
+          <td><strong>${escapeHtml(m.model)}</strong></td>
+          <td>${(m.accuracy * 100).toFixed(1)}%</td>
+          <td><strong>${m.macro_f1}</strong></td>
+          <td>${m.f1_low}</td>
+          <td>${m.f1_medium}</td>
+          <td>${m.f1_high}</td>
+        </tr>
+      `).join("");
+
+      document.getElementById("agencyTableBody").innerHTML = (data.agency_summary || []).map((a) => `
+        <tr>
+          <td><strong>${escapeHtml(a.agency)}</strong></td>
+          <td>${a.total}</td>
+          <td><span class="risk-pill risk-High">${a.high_risk}</span></td>
+          <td>${a.avg_delay_months} mo</td>
+          <td>${a.avg_overrun_pct}%</td>
+        </tr>
+      `).join("");
+    }
+
+    loadAnalytics();
+  </script>
+</body>
+</html>

@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Reports | LandPredict AI</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+  <link rel="stylesheet" href="/static/theme.css" />
+</head>
+<body>
+  <aside class="sidebar" id="app-sidebar"></aside>
+
+  <main class="main-content">
+    <header class="top-header" id="app-header"></header>
+
+    <div class="page-body">
+      <section class="card no-print">
+        <div class="card-header">
+          <h3><i class="fa-solid fa-file-export"></i> Intelligence & Compliance Report Builder</h3>
+        </div>
+        <div class="filter-bar">
+          <div class="form-group">
+            <label>Report Type</label>
+            <select id="reportType">
+              <option value="delay">MoSPI Delay Risk & Cost Overrun Report</option>
+              <option value="judicial">State Judicial Bottleneck Report</option>
+              <option value="sector">Sector-Wise Delay Summary</option>
+              <option value="scm_la">Smart Cities Land Acquisition & Clearance Cases</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>State Filter</label>
+            <select id="stateFilter"><option value="All">All States</option></select>
+          </div>
+          <div class="form-group">
+            <label>Risk Tier</label>
+            <select id="riskFilter">
+              <option value="All">All Risk Tiers</option>
+              <option value="High">High Risk</option>
+              <option value="Medium">Medium Risk</option>
+              <option value="Low">Low Risk</option>
+            </select>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button class="btn btn-primary" id="previewBtn" type="button"><i class="fa-solid fa-eye"></i> Preview</button>
+            <button class="btn btn-secondary" id="csvBtn" type="button"><i class="fa-solid fa-download"></i> CSV</button>
+            <button class="btn btn-secondary" onclick="window.print()" type="button"><i class="fa-solid fa-print"></i> Print / PDF</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-header">
+          <h3 id="reportTitle"><i class="fa-solid fa-table"></i> Report Preview</h3>
+          <span class="tag-blue" id="reportCount">0 rows</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead id="reportHead"></thead>
+            <tbody id="reportBody"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script src="/static/shared.js"></script>
+  <script>
+    renderAppChrome({
+      pageTitle: "Reports & Compliance Export",
+      pageSubtitle: "Generate, preview, print, and export CSV datasets for authority review",
+      activeNav: "reports",
+    });
+
+    async function initStates() {
+      const res = await fetch("/api/dashboard");
+      const data = await res.json();
+      const sel = document.getElementById("stateFilter");
+      (data.dropdowns.states || []).forEach((s) => {
+        sel.innerHTML += `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`;
+      });
+    }
+
+    async function loadPreview() {
+      const rt = document.getElementById("reportType").value;
+      const st = document.getElementById("stateFilter").value;
+      const rk = document.getElementById("riskFilter").value;
+      const res = await fetch(`/api/reports/export?report_type=${encodeURIComponent(rt)}&format=json&state=${encodeURIComponent(st)}&risk=${encodeURIComponent(rk)}`);
+      const data = await res.json();
+      const rows = data.rows || [];
+      document.getElementById("reportCount").textContent = `${rows.length} rows`;
+
+      const head = document.getElementById("reportHead");
+      const body = document.getElementById("reportBody");
+      if (!rows.length) {
+        head.innerHTML = "";
+        body.innerHTML = `<tr><td style="text-align:center;">No rows match the selected filters.</td></tr>`;
+        return;
+      }
+      const cols = Object.keys(rows[0]).filter((k) => k !== "state_norm" && k !== "lat" && k !== "lng");
+      head.innerHTML = `<tr>${cols.map((c) => `<th>${escapeHtml(c.replace(/_/g, " "))}</th>`).join("")}</tr>`;
+      body.innerHTML = rows.slice(0, 100).map((r) => `
+        <tr>${cols.map((c) => `<td>${c === "risk_level" ? riskPill(r[c]) : escapeHtml(r[c] ?? "")}</td>`).join("")}</tr>
+      `).join("");
+    }
+
+    document.getElementById("previewBtn").addEventListener("click", loadPreview);
+    document.getElementById("csvBtn").addEventListener("click", () => {
+      const rt = document.getElementById("reportType").value;
+      const st = document.getElementById("stateFilter").value;
+      const rk = document.getElementById("riskFilter").value;
+      window.location.href = `/api/reports/export?report_type=${encodeURIComponent(rt)}&format=csv&state=${encodeURIComponent(st)}&risk=${encodeURIComponent(rk)}`;
+      showToast("Downloading CSV report...");
+    });
+
+    initStates().then(loadPreview);
+  </script>
+</body>
+</html>

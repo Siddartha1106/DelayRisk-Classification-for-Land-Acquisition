@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard | LandPredict AI</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+  <link rel="stylesheet" href="/static/theme.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+  <aside class="sidebar" id="app-sidebar"></aside>
+
+  <main class="main-content">
+    <header class="top-header" id="app-header"></header>
+
+    <div class="page-body">
+      <div class="alert-banner">
+        <div>
+          <strong style="color:#991b1b; font-size:14.5px;">
+            <i class="fa-solid fa-triangle-exclamation"></i> Early-Warning Mechanism Active
+          </strong>
+          <p id="earlyWarningText" style="font-size:13px; color:#5c6c61; margin-top:4px;">
+            Scanning MoSPI corridors, Smart Cities LA flags, and State Judicial pendency metrics...
+          </p>
+        </div>
+        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+          <a href="/aiPrediction.html" class="btn btn-primary btn-sm"><i class="fa-solid fa-brain"></i> Run AI Simulator</a>
+          <a href="/gisMap.html" class="btn btn-secondary btn-sm"><i class="fa-solid fa-earth-asia"></i> Open GIS Map</a>
+        </div>
+      </div>
+
+      <section class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-meta">
+            <span>Total Monitored Projects</span>
+            <h2 id="kpi-total">--</h2>
+            <small id="kpi-sub-datasets">MoSPI + SCM + PMGSY</small>
+          </div>
+          <div class="kpi-icon green"><i class="fa-solid fa-folder-tree"></i></div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-meta">
+            <span>High Risk (&gt;24 mo delay)</span>
+            <h2 id="kpi-high" style="color:#dc2626;">--</h2>
+            <small id="kpi-high-pct">Critical acquisition/clearance lag</small>
+          </div>
+          <div class="kpi-icon red"><i class="fa-solid fa-radiation"></i></div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-meta">
+            <span>Medium Risk (1–24 mo)</span>
+            <h2 id="kpi-medium" style="color:#d97706;">--</h2>
+            <small>Requires SLAO milestone tracking</small>
+          </div>
+          <div class="kpi-icon amber"><i class="fa-solid fa-clock"></i></div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-meta">
+            <span>Multiclass Classifier</span>
+            <h2 id="kpi-model" style="font-size:20px;">--</h2>
+            <small id="kpi-cls-sub">3-Class: Low, Medium, High</small>
+          </div>
+          <div class="kpi-icon blue"><i class="fa-solid fa-microchip"></i></div>
+        </div>
+      </section>
+
+      <section class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <h3><i class="fa-solid fa-chart-pie"></i> Delay Risk Distribution</h3>
+            <span class="tag-blue" id="avgDelayBadge">Avg Delay: -- mo</span>
+          </div>
+          <div style="max-height:290px; display:flex; justify-content:center;">
+            <canvas id="riskChart"></canvas>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h3><i class="fa-solid fa-layer-group"></i> Top Sectors by Delay Risk</h3>
+            <a href="/Analytics.html" class="btn btn-secondary btn-sm">Full Analytics</a>
+          </div>
+          <div style="max-height:290px;">
+            <canvas id="sectorChart"></canvas>
+          </div>
+        </div>
+      </section>
+
+      <section class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <h3><i class="fa-solid fa-bell"></i> High-Risk Priority Watchlist</h3>
+            <a href="/projects.html" class="btn btn-secondary btn-sm">View All Projects</a>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Code</th>
+                  <th>Project</th>
+                  <th>State</th>
+                  <th>Delay</th>
+                  <th>Overrun</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="watchlistBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h3><i class="fa-solid fa-screwdriver-wrench"></i> Recent Interventions</h3>
+            <span class="tag-blue" id="interventionCountBadge">0 logged</span>
+          </div>
+          <div id="interventionsList" style="display:flex; flex-direction:column; gap:10px;"></div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script src="/static/shared.js"></script>
+  <script>
+    renderAppChrome({
+      pageTitle: "Executive Dashboard",
+      pageSubtitle: "Early detection of land acquisition & infrastructure delays across India",
+      activeNav: "dashboard",
+    });
+
+    async function loadDashboard() {
+      const res = await fetch("/api/dashboard");
+      const data = await res.json();
+
+      document.getElementById("kpi-total").textContent = data.total_projects.toLocaleString();
+      document.getElementById("kpi-sub-datasets").textContent =
+        `+ ${(data.scm_total_rows || 0).toLocaleString()} SCM & ${(data.pmgsy_total_rows || 0).toLocaleString()} PMGSY`;
+      document.getElementById("kpi-high").textContent = data.high_risk_count.toLocaleString();
+      const highPct = ((data.high_risk_count / Math.max(1, data.total_projects)) * 100).toFixed(1);
+      document.getElementById("kpi-high-pct").textContent = `${highPct}% of monitored corridors`;
+      document.getElementById("kpi-medium").textContent = data.medium_risk_count.toLocaleString();
+      document.getElementById("kpi-model").textContent = `${data.best_model} (F1 ${data.best_macro_f1})`;
+      document.getElementById("kpi-cls-sub").textContent = `One-Hot Encoded + Judicial Features`;
+      document.getElementById("avgDelayBadge").textContent = `Avg Delay: ${data.avg_delay_months} mo`;
+      document.getElementById("interventionCountBadge").textContent = `${data.interventions_count} logged`;
+      document.getElementById("earlyWarningText").textContent =
+        `${data.high_risk_count} High-Risk corridors (>24 mo delay) and ${data.scm_la_flagged} Smart Cities projects with explicit Land Acquisition bottlenecks detected in local SQLite.`;
+
+      new Chart(document.getElementById("riskChart"), {
+        type: "doughnut",
+        data: {
+          labels: ["Low Risk (On-Time)", "Medium Risk (1–24 mo)", "High Risk (>24 mo)"],
+          datasets: [{
+            data: [data.low_risk_count, data.medium_risk_count, data.high_risk_count],
+            backgroundColor: ["#0d9488", "#d97706", "#e11d48"],
+            borderWidth: 2,
+            borderColor: "#ffffff",
+          }],
+        },
+        options: {
+          plugins: { legend: { position: "bottom" } },
+          cutout: "62%",
+        },
+      });
+
+      const sectors = (data.sector_summary || []).slice(0, 7);
+      new Chart(document.getElementById("sectorChart"), {
+        type: "bar",
+        data: {
+          labels: sectors.map((s) => s.sector.length > 18 ? s.sector.slice(0, 18) + "…" : s.sector),
+          datasets: [
+            { label: "High Risk", data: sectors.map((s) => s.high_risk), backgroundColor: "#e11d48" },
+            { label: "Medium Risk", data: sectors.map((s) => s.medium_risk), backgroundColor: "#d97706" },
+            { label: "Low Risk", data: sectors.map((s) => s.low_risk), backgroundColor: "#4f46e5" },
+          ],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: { x: { stacked: true }, y: { stacked: true } },
+          plugins: { legend: { position: "bottom" } },
+        },
+      });
+
+      document.getElementById("watchlistBody").innerHTML = (data.watchlist || []).slice(0, 8).map((w) => `
+        <tr>
+          <td><strong>${escapeHtml(w.project_code)}</strong></td>
+          <td>${escapeHtml((w.project_name || "").slice(0, 34))}…</td>
+          <td>${escapeHtml(w.state)}</td>
+          <td><span class="risk-pill risk-High">+${w.delay_months} mo</span></td>
+          <td>${Number(w.cost_overrun_pct || 0).toFixed(1)}%</td>
+          <td><a class="btn btn-secondary btn-sm" href="/details.html?code=${encodeURIComponent(w.project_code)}">Inspect</a></td>
+        </tr>
+      `).join("");
+
+      document.getElementById("interventionsList").innerHTML = (data.recent_interventions || []).map((iv) => `
+        <div style="background:#f8fafc; border:1px solid #e2e8f0; border-left:4px solid #4f46e5; border-radius:10px; padding:11px 14px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+            <strong style="font-size:13px;">${escapeHtml(iv.intervention_type)}</strong>
+            <a href="/details.html?code=${encodeURIComponent(iv.project_code)}" class="tag-blue" style="text-decoration:none;">${escapeHtml(iv.project_code)}</a>
+          </div>
+          <p style="font-size:12.5px; color:#5c6c61; margin-top:4px;">${escapeHtml(iv.notes)}</p>
+          <small style="color:#8b9a90; font-size:11px;">By ${escapeHtml(iv.username)} (${escapeHtml(iv.role)})</small>
+        </div>
+      `).join("");
+    }
+
+    loadDashboard();
+  </script>
+</body>
+</html>

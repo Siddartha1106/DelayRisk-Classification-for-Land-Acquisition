@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Project Details | LandPredict AI</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+  <link rel="stylesheet" href="/static/theme.css" />
+</head>
+<body>
+  <aside class="sidebar" id="app-sidebar"></aside>
+
+  <main class="main-content">
+    <header class="top-header" id="app-header"></header>
+
+    <div class="page-body">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+        <a href="/projects.html" class="btn btn-secondary btn-sm"><i class="fa-solid fa-arrow-left"></i> Back to Projects</a>
+        <div style="display:flex; gap:10px;">
+          <button class="btn btn-danger btn-sm" id="deleteBtn" type="button" style="display:none;"><i class="fa-solid fa-trash"></i> Delete Project</button>
+        </div>
+      </div>
+
+      <section class="card" id="projectHeaderCard">
+        <p style="color:#5c6c61;">Loading project intelligence...</p>
+      </section>
+
+      <section class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <h3><i class="fa-solid fa-brain"></i> Multiclass Delay Risk Classification</h3>
+          </div>
+          <div id="aiPanel">Loading...</div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h3><i class="fa-solid fa-scale-balanced"></i> State Judicial & Clearance Context</h3>
+          </div>
+          <div id="judicialPanel">Loading...</div>
+        </div>
+      </section>
+
+      <section class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <h3><i class="fa-solid fa-triangle-exclamation"></i> Identified Bottlenecks & Actions</h3>
+          </div>
+          <h4 style="font-size:13px; color:#5c6c61; margin-bottom:8px;">Bottleneck Drivers</h4>
+          <ul class="driver-list warn" id="bottleneckList"></ul>
+          <h4 style="font-size:13px; color:#5c6c61; margin:16px 0 8px;">Recommended Authority Interventions</h4>
+          <ul class="driver-list" id="actionList"></ul>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h3><i class="fa-solid fa-screwdriver-wrench"></i> Field Interventions Log</h3>
+          </div>
+          <form id="interventionForm" class="form-grid" style="margin-bottom:16px;">
+            <div class="form-group full">
+              <label>Intervention Type</label>
+              <select id="intType" required>
+                <option value="SLAO Field Deployment">SLAO Field Deployment</option>
+                <option value="Fast-Track Arbitration Bench">Fast-Track Arbitration Bench</option>
+                <option value="Compensation Escrow Release">Compensation Escrow Release</option>
+                <option value="Forest / Environment Clearance Escalation">Forest / Environment Clearance Escalation</option>
+                <option value="District Collector Joint Review">District Collector Joint Review</option>
+              </select>
+            </div>
+            <div class="form-group full">
+              <label>Intervention Notes / Action Plan</label>
+              <textarea id="intNotes" rows="2" placeholder="Specify parcel survey numbers, collector directives, or clearance milestone..." required></textarea>
+            </div>
+            <div class="form-group full">
+              <button type="submit" class="btn btn-primary"><i class="fa-solid fa-plus"></i> Record Intervention in SQLite</button>
+            </div>
+          </form>
+          <div id="interventionHistory" style="display:flex; flex-direction:column; gap:10px;"></div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script src="/static/shared.js"></script>
+  <script>
+    renderAppChrome({
+      pageTitle: "Project Intelligence & Interventions",
+      pageSubtitle: "Detailed risk diagnostics, judicial context, and statutory action history",
+      activeNav: "projects",
+    });
+
+    const urlParams = new URLSearchParams(window.location.search);
+    const projectCode = urlParams.get("code") || "N04000073";
+    const user = getCurrentUser();
+
+    async function loadDetails() {
+      const res = await fetch(`/api/projects/${encodeURIComponent(projectCode)}`);
+      if (!res.ok) {
+        document.getElementById("projectHeaderCard").innerHTML = `<p style="color:#dc2626;">Project ${escapeHtml(projectCode)} not found.</p>`;
+        return;
+      }
+      const data = await res.json();
+      const p = data.project;
+      const ai = data.ai_assessment;
+      const j = ai.judicial_context || {};
+
+      if (user.permissions?.can_delete_project) {
+        document.getElementById("deleteBtn").style.display = "inline-flex";
+      }
+
+      document.getElementById("projectHeaderCard").innerHTML = `
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:14px;">
+          <div>
+            <span class="tag-blue">${escapeHtml(p.project_code)} • ${escapeHtml(p.source_dataset || "MoSPI")}</span>
+            <h2 style="margin-top:8px; font-size:22px;">${escapeHtml(p.project_name)}</h2>
+            <p style="color:#5c6c61; font-size:13.5px; margin-top:4px;">
+              <strong>State:</strong> ${escapeHtml(p.state)} &nbsp;|&nbsp;
+              <strong>Sector:</strong> ${escapeHtml(p.sector)} &nbsp;|&nbsp;
+              <strong>Agency:</strong> ${escapeHtml(p.agency)}
+            </p>
+          </div>
+          <div style="text-align:right;">
+            <div style="font-size:12px; color:#5c6c61;">Actual Recorded Status</div>
+            <div style="margin-top:4px;">${riskPill(p.actual_risk)} <strong style="margin-left:6px;">${p.delay_months} mo delay</strong></div>
+          </div>
+        </div>
+        <div class="kpi-grid" style="margin-top:18px;">
+          <div class="kpi-card"><div class="kpi-meta"><span>Original Cost</span><h2>₹${Number(p.orig_cost_cr || 0).toFixed(1)} Cr</h2></div></div>
+          <div class="kpi-card"><div class="kpi-meta"><span>Cost Overrun</span><h2>${Number(p.cost_overrun_pct || 0).toFixed(1)}%</h2></div></div>
+          <div class="kpi-card"><div class="kpi-meta"><span>Physical Progress</span><h2>${Number(p.physical_progress_pct || 0).toFixed(1)}%</h2></div></div>
+          <div class="kpi-card"><div class="kpi-meta"><span>Expenditure Ratio</span><h2>${Number(p.expenditure_ratio || 0).toFixed(2)}</h2></div></div>
+        </div>
+      `;
+
+      document.getElementById("aiPanel").innerHTML = `
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+          <div>
+            <span style="font-size:12px; color:#5c6c61;">Classifier Prediction</span><br/>
+            ${riskPill(ai.predicted_risk)}
+          </div>
+          <div style="text-align:right;">
+            <span style="font-size:12px; color:#475569;">Predicted Delay Tier</span>
+            <div style="font-size:19px; font-weight:800; color:#0f172a;">${escapeHtml(ai.risk_tier_window || ai.predicted_risk)}</div>
+          </div>
+        </div>
+        <div class="prob-list">
+          ${["Low", "Medium", "High"].map((lvl) => {
+            const color = lvl === "Low" ? "#16a34a" : (lvl === "Medium" ? "#f59e0b" : "#ef4444");
+            return `
+              <div class="prob-item">
+                <span style="width:65px;">${lvl}</span>
+                <div class="prob-track"><div class="prob-fill" style="width:${ai.probabilities[lvl]}%; background:${color};"></div></div>
+                <span style="width:48px; text-align:right;">${ai.probabilities[lvl]}%</span>
+              </div>`;
+          }).join("")}
+        </div>
+      `;
+
+      document.getElementById("judicialPanel").innerHTML = `
+        <div class="form-grid">
+          <div class="kpi-card"><div class="kpi-meta"><span>HC Clearance Rate</span><h2>${Number(j.hc_clearance_rate || 95).toFixed(1)}%</h2></div></div>
+          <div class="kpi-card"><div class="kpi-meta"><span>LC Clearance Rate</span><h2>${Number(j.lc_clearance_rate || 89).toFixed(1)}%</h2></div></div>
+          <div class="kpi-card"><div class="kpi-meta"><span>Courthall Shortfall</span><h2>${Number(j.courthall_shortfall_pct || 14.7).toFixed(1)}%</h2></div></div>
+          <div class="kpi-card"><div class="kpi-meta"><span>Judiciary Budget/Capita</span><h2>₹${Number(j.judiciary_budget_per_capita || 146).toFixed(0)}</h2></div></div>
+        </div>
+      `;
+
+      document.getElementById("bottleneckList").innerHTML = ai.bottlenecks.map((b) => `<li>${escapeHtml(b)}</li>`).join("");
+      document.getElementById("actionList").innerHTML = ai.recommendations.map((a) => `<li>${escapeHtml(a)}</li>`).join("");
+
+      const hist = document.getElementById("interventionHistory");
+      hist.innerHTML = (data.interventions || []).map((iv) => `
+        <div style="background:#f8fcf9; border:1px solid #dfeae2; padding:10px 12px; border-radius:10px;">
+          <strong style="font-size:13px; color:#15803d;">${escapeHtml(iv.intervention_type)}</strong>
+          <p style="font-size:12.5px; margin-top:3px;">${escapeHtml(iv.notes)}</p>
+          <small style="color:#8b9a90;">${escapeHtml(iv.username)} (${escapeHtml(iv.role)}) • ${escapeHtml((iv.timestamp || "").slice(0, 19))}</small>
+        </div>
+      `).join("") || `<p style="color:#8b9a90; font-size:13px;">No interventions recorded yet for this project.</p>`;
+    }
+
+    document.getElementById("interventionForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const res = await fetch(`/api/projects/${encodeURIComponent(projectCode)}/interventions`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          intervention_type: document.getElementById("intType").value,
+          notes: document.getElementById("intNotes").value,
+          username: user.email || "admin",
+          role: user.role || "Administrator",
+        }),
+      });
+      if (res.ok) {
+        document.getElementById("intNotes").value = "";
+        showToast("Intervention saved to SQLite & Audit Log.");
+        loadDetails();
+      }
+    });
+
+    document.getElementById("deleteBtn").addEventListener("click", async () => {
+      if (!confirm(`Delete project ${projectCode}?`)) return;
+      const res = await fetch(`/api/projects/${encodeURIComponent(projectCode)}?username=${encodeURIComponent(user.email)}&role=${encodeURIComponent(user.role)}`, { method: "DELETE" });
+      if (res.ok) {
+        window.location.href = "/projects.html";
+      } else {
+        const d = await res.json();
+        showToast(d.detail || "Delete failed");
+      }
+    });
+
+    loadDetails();
+  </script>
+</body>
+</html>

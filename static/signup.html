@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sign Up | LandPredict AI</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+  <link rel="stylesheet" href="/static/auth.css" />
+</head>
+<body>
+  <main class="auth-shell">
+    <section class="auth-hero">
+      <div>
+        <div class="brand-row">
+          <div class="brand-icon">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M12 2L21 19H3L12 2Z" stroke="white" stroke-width="2" stroke-linejoin="round"/>
+              <path d="M12 2V19M12 11L21 19M12 11L3 19" stroke="rgba(255,255,255,0.65)" stroke-width="1.5"/>
+            </svg>
+          </div>
+          <div>
+            <h2>PRISM</h2>
+            <span style="font-size:11px; letter-spacing:1.2px; color:#86efac;">Predictive Risk Intelligence for Site &amp; Land Management.</span>
+          </div>
+        </div>
+        <div style="margin-top:34px;">
+          <div class="hero-badge"><i class="fa-solid fa-shield-halved"></i> Role-Based Access Control</div>
+          <h1>Register Authority or Analyst Credentials</h1>
+          <p>
+            Join the LandPredict AI portal to monitor land acquisition delays, deploy SLAO field
+            interventions, inspect state judicial pendency bottlenecks, and generate compliance reports.
+          </p>
+        </div>
+      </div>
+      <div class="hero-stats">
+        <div class="hero-stat"><strong>5</strong><span>RBAC Roles</span></div>
+        <div class="hero-stat"><strong>29+</strong><span>States & UTs</span></div>
+        <div class="hero-stat"><strong>XGBoost</strong><span>3-Class Classifier</span></div>
+      </div>
+    </section>
+
+    <section class="auth-card">
+      <h2>Create Account</h2>
+      <p class="sub">Register a new profile in the local SQLite directory</p>
+      <div class="auth-err" id="errBox"></div>
+
+      <form id="signupForm">
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+          <div class="field"><label>First Name</label><input type="text" id="first_name" required /></div>
+          <div class="field"><label>Last Name</label><input type="text" id="last_name" required /></div>
+        </div>
+        <div class="field"><label>Official Email</label><input type="email" id="email" required /></div>
+        <div class="field"><label>Organization / Department</label><input type="text" id="organization" placeholder="e.g., NHAI / State Revenue Dept" required /></div>
+        <div class="field">
+          <label>Role</label>
+          <select id="role">
+            <option value="CALA Project Director">CALA Project Director</option>
+            <option value="Revenue Inspector">Revenue Inspector</option>
+            <option value="Data Analyst">Data Analyst</option>
+            <option value="Public Auditor">Public Auditor</option>
+            <option value="Administrator">Administrator</option>
+          </select>
+        </div>
+        <div class="field"><label>Password</label><input type="password" id="password" minlength="6" required /></div>
+        <button type="submit" class="btn-auth"><i class="fa-solid fa-user-plus"></i> Register & Continue</button>
+      </form>
+
+      <div class="auth-footer">
+        Already registered? <a href="/login.html">Sign In</a>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    document.getElementById("signupForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const errBox = document.getElementById("errBox");
+      errBox.style.display = "none";
+      try {
+        const res = await fetch("/api/auth/signup", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            first_name: document.getElementById("first_name").value,
+            last_name: document.getElementById("last_name").value,
+            email: document.getElementById("email").value,
+            organization: document.getElementById("organization").value,
+            role: document.getElementById("role").value,
+            password: document.getElementById("password").value,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "Signup failed");
+        localStorage.setItem("landpredict_user", JSON.stringify(data.user));
+        window.location.href = "/dashboard.html";
+      } catch (err) {
+        errBox.textContent = err.message;
+        errBox.style.display = "block";
+      }
+    });
+  </script>
+</body>
+</html>

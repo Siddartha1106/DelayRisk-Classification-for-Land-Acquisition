@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LandPredict AI | SIH26017 Delay Risk System</title>
+  <link rel="stylesheet" href="/static/style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <h1>LandPredict AI</h1>
+      <p>Predictive Analytics for Early Detection of Land Acquisition Delays (SIH26017)</p>
+    </div>
+    <span class="badge-gov">MoSPI + Indian Courts Real Data</span>
+  </header>
+
+  <main class="container">
+    <!-- KPI Row -->
+    <section class="kpi-grid">
+      <div class="kpi-card"><span>Total Projects</span><strong id="kpi-total">--</strong></div>
+      <div class="kpi-card high"><span>High Risk Cases</span><strong id="kpi-high">--</strong></div>
+      <div class="kpi-card medium"><span>Medium Risk Cases</span><strong id="kpi-medium">--</strong></div>
+      <div class="kpi-card low"><span>Best Model (Macro F1)</span><strong id="kpi-f1">--</strong></div>
+    </section>
+
+    <!-- Live Predictor + Result -->
+    <section class="grid-2">
+      <div class="card">
+        <h2>Predict Land-Acquisition Delay Risk</h2>
+        <form id="predict-form" class="form-grid">
+          <label>State (Location)
+            <select id="state" required></select>
+          </label>
+          <label>Sector
+            <select id="sector" required></select>
+          </label>
+          <label>Implementing Agency
+            <select id="agency" required></select>
+          </label>
+          <label>Physical Progress (%)
+            <input type="number" id="physical_progress_pct" value="35" min="0" max="100" step="0.1" required />
+          </label>
+          <label>Project Age (Months)
+            <input type="number" id="project_age_months" value="48" min="0" step="1" required />
+          </label>
+          <label>Planned Duration (Months)
+            <input type="number" id="planned_duration_months" value="36" min="1" step="1" required />
+          </label>
+          <label>Original Cost (₹ Cr)
+            <input type="number" id="orig_cost_cr" value="850" min="1" step="1" required />
+          </label>
+          <label>Cost Overrun (%)
+            <input type="number" id="cost_overrun_pct" value="22" step="0.1" required />
+          </label>
+          <label>Expenditure Ratio (0–1.5)
+            <input type="number" id="expenditure_ratio" value="0.45" min="0" max="5" step="0.01" required />
+          </label>
+          <label>State Pending Court Cases (Litigation)
+            <input type="number" id="state_pending_cases" value="100000" min="0" step="1" required />
+          </label>
+          <button type="submit" class="btn-primary">Analyze Delay Risk</button>
+        </form>
+      </div>
+
+      <div class="card" id="result-card">
+        <h2>Risk Assessment & Bottleneck Insights</h2>
+        <div id="prediction-output" class="result-placeholder">
+          Submit project parameters on the left to run the ML classifier.
+        </div>
+      </div>
+    </section>
+
+    <!-- Charts: Risk Distribution & Feature Importance -->
+    <section class="grid-2">
+      <div class="card">
+        <h2>Dataset Delay Risk Distribution</h2>
+        <canvas id="riskChart"></canvas>
+      </div>
+      <div class="card">
+        <h2>Top Feature Importances</h2>
+        <canvas id="featureChart"></canvas>
+      </div>
+    </section>
+
+    <!-- Model Comparison (Class-wise F1) -->
+    <section class="card">
+      <h2>Multiclass Model Evaluation (Class-Wise F1 Scores)</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Model</th>
+              <th>Accuracy</th>
+              <th>Macro F1</th>
+              <th>Low Risk F1</th>
+              <th>Medium Risk F1</th>
+              <th>High Risk F1</th>
+            </tr>
+          </thead>
+          <tbody id="model-table-body"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Sample Case Prediction Report -->
+    <section class="card">
+      <div class="section-header">
+        <h2>Sample Case Prediction Report (Real Test Cases)</h2>
+        <select id="risk-filter">
+          <option value="All">Filter: All Risks</option>
+          <option value="High">High Risk</option>
+          <option value="Medium">Medium Risk</option>
+          <option value="Low">Low Risk</option>
+        </select>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Project Name</th>
+              <th>State</th>
+              <th>Sector</th>
+              <th>Cost (₹ Cr)</th>
+              <th>Progress %</th>
+              <th>Actual Risk</th>
+              <th>Predicted Risk</th>
+              <th>High-Risk Prob</th>
+            </tr>
+          </thead>
+          <tbody id="sample-table-body"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

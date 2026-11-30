@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Login | LandPredict AI</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+  <link rel="stylesheet" href="/static/auth.css" />
+</head>
+<body>
+  <main class="auth-shell">
+    <section class="auth-hero">
+      <div>
+        <div class="brand-row">
+          <div class="brand-icon">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M12 2L21 19H3L12 2Z" stroke="white" stroke-width="2" stroke-linejoin="round"/>
+              <path d="M12 2V19M12 11L21 19M12 11L3 19" stroke="rgba(255,255,255,0.65)" stroke-width="1.5"/>
+            </svg>
+          </div>
+          <div>
+            <h2>PRISM</h2>
+            <span style="font-size:11px; letter-spacing:1.2px; color:#86efac;">Predictive Risk Intelligence for Site &amp; Land Management.</span>
+          </div>
+        </div>
+
+        <div style="margin-top:34px;">
+          <div class="hero-badge"><i class="fa-solid fa-database"></i> SQLite + Judicial Dataset Powered</div>
+          <h1>Predictive Analytics for Early Detection of Land Acquisition Delays</h1>
+          <p>
+            Multiclass classification platform (Low, Medium, High delay risk) across
+            MoSPI infrastructure corridors, PMGSY district progress, Smart Cities Mission records,
+            and State Judicial pendency benchmarks.
+          </p>
+        </div>
+      </div>
+
+      <div class="hero-stats">
+        <div class="hero-stat">
+          <strong>1,477</strong>
+          <span>MoSPI Corridor Projects</span>
+        </div>
+        <div class="hero-stat">
+          <strong>6,570</strong>
+          <span>Smart Cities Records</span>
+        </div>
+        <div class="hero-stat">
+          <strong>2,272</strong>
+          <span>PMGSY District Feeds</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="auth-card">
+      <h2>Sign In</h2>
+      <p class="sub">Access the LandPredict AI decision-support portal</p>
+
+      <div class="auth-err" id="errBox"></div>
+
+      <form id="loginForm">
+        <div class="field">
+          <label for="email">Official Email</label>
+          <input type="email" id="email" value="admin@landpredict.gov.in" required />
+        </div>
+        <div class="field">
+          <label for="password">Password</label>
+          <input type="password" id="password" value="Admin@123" required />
+        </div>
+        <button type="submit" class="btn-auth">
+          <i class="fa-solid fa-right-to-bracket"></i> Sign In to Dashboard
+        </button>
+      </form>
+
+      <div class="demo-box">
+        <p>One-Click Demo Role Access:</p>
+        <div class="demo-pills">
+          <button class="demo-pill" type="button" onclick="fillDemo('admin@landpredict.gov.in','Admin@123')">Administrator</button>
+          <button class="demo-pill" type="button" onclick="fillDemo('cala.morth@gov.in','Cala@123')">CALA Director</button>
+          <button class="demo-pill" type="button" onclick="fillDemo('revenue.officer@gov.in','Revenue@123')">Revenue Inspector</button>
+          <button class="demo-pill" type="button" onclick="fillDemo('analyst@landpredict.gov.in','Analyst@123')">Data Analyst</button>
+          <button class="demo-pill" type="button" onclick="fillDemo('auditor@sih.gov.in','Auditor@123')">Public Auditor</button>
+        </div>
+      </div>
+
+      <div class="auth-footer">
+        Need an account? <a href="/signup.html">Create RBAC Account</a> &nbsp;|&nbsp;
+        <a href="/dashboard.html">Skip to Dashboard</a>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    function fillDemo(email, pwd) {
+      document.getElementById("email").value = email;
+      document.getElementById("password").value = pwd;
+      document.getElementById("loginForm").requestSubmit();
+    }
+
+    document.getElementById("loginForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const errBox = document.getElementById("errBox");
+      errBox.style.display = "none";
+      try {
+        const res = await fetch("/api/auth/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            email: document.getElementById("email").value,
+            password: document.getElementById("password").value,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "Login failed");
+        localStorage.setItem("landpredict_user", JSON.stringify(data.user));
+        window.location.href = "/dashboard.html";
+      } catch (err) {
+        errBox.textContent = err.message;
+        errBox.style.display = "block";
+      }
+    });
+  </script>
+</body>
+</html>
